@@ -132,7 +132,7 @@ REACTION_MAP = {
     "12": "bold('12:')~CH[3]*CH[3]*'->'*CH[2]*CH[2] + H[2]",
     "13": "bold('13:')~CH[3]*CH[2]*F*'->'*CH[2]*CH[2] + HF",
     "14": "bold('14:')~Acetaldehyde~keto-enol~tautomerism",
-    "15": "bold('15:')~HOCl*'->'*HCl + CO",
+    "15": "bold('15:')~HCOCl*'->'*HCl + CO",
     "16": "bold('16:')~H[2]*O + PO[3]^-{}*'->'*H[2]*PO[4]^-{}",
     "17": "bold('17:')~CH[2]*CHCH[2]*CH[2]*CHO~Claisen~rearrangement",
     "18": "bold('18:')~SiH[2] + CH[3]*CH[3]*'->'*SiH[3]*CH[2]*CH[3]",

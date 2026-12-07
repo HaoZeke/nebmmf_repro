@@ -149,7 +149,7 @@ def gen_dumbbell_plot(output: Path) -> bool:
         "12_ethane_h2_abstraction": "H2 abstraction",
         "13_hf_abstraction": "HF abstraction",
         "14_vinyl_alcohol": "Vinyl alcohol",
-        "15_hocl": "HOCl",
+        "15_hocl": "HCOCl",
         "16_h2po4_anion": "H2PO4-",
         "17_claisen": "Claisen",
         "18_silylene_insertion": "Silylene ins.",
