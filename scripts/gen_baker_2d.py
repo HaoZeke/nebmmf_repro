@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Generate all 48 baker_2d landscape plots in parallel with xyzrender."""
+"""Generate all 48 baker_2d landscape plots in parallel with xyzrender.
+
+Usage, from eonRuns: gen_baker_2d.py [directory of the paper's images]
+"""
 import os
 import re
 import subprocess
@@ -8,7 +11,8 @@ import tempfile
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-PAPER = "/home/goswami/Git/Github/TeX/roneb_tex/v2/FrontiersChemistry/imgs"
+# Absolute, because the plots are made from temporary directories
+PAPER = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "imgs/paper")
 NEB = "results/03_neb"
 PYTHON = sys.executable
 BASE_CWD = os.getcwd()

@@ -811,6 +811,8 @@ paths:
   neb: "results/03_neb"
   plots: "results/04_plots"
   cache: "results/_cache"
+  # Figures under the names the paper uses; point it at the paper's directory
+  paper_imgs: "imgs/paper"
 eon:
   device: "cuda"
 pet_mad:

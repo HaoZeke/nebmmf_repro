@@ -11,7 +11,8 @@ BAKER_SYSTEMS = list(config.get("systems", {}).keys()) if isinstance(
     config.get("systems"), dict
 ) else config.get("systems", [])
 METHODS = config.get("methods", [])
-PAPER_IMGS = "/home/goswami/Git/Github/TeX/roneb_tex/v2/FrontiersChemistry/imgs"
+# Absolute, because the plots are made from temporary directories
+PAPER_IMGS = str(Path(config["paths"]["paper_imgs"]).absolute())
 
 
 # ---------------------------------------------------------------------------
@@ -101,7 +102,7 @@ rule supplementary_figures:
     output:
         touch("results/.baker_2d_done"),
     shell:
-        "python ../scripts/gen_baker_2d.py"
+        "python ../scripts/gen_baker_2d.py {PAPER_IMGS}"
 
 
 # ---------------------------------------------------------------------------
