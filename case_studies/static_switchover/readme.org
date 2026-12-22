@@ -2,6 +2,37 @@
 
 Given that 50% of the systems do a "final" switchover without handing control back to the NEB, this setup tests the effect of doing a "static" handover as in [1].
 
+The band relaxes until the force on its climbing image is below 0.01 Ha/Bohr
+(0.514221 eV/Å). A dimer then starts at a maximum of the band, along the tangent, and
+finishes the search alone. ~scripts/run_static_handover.py~ makes both runs. The rule
+~static_handover~ of ~eonRuns~ uses the same script and settings, and compares the
+force calls and barriers with those of CI-NEB and OCI-NEB.
+
+** Usage
+#+begin_src bash
+cd case_studies/static_switchover
+snakemake -c4
+python ../../scripts/parse_static_total.py results -o static.csv
+#+end_src
+
+** Start of the dimer
+~eOn~ numbers the maxima along the path. The archived runs, with PET-MAD v1.1.0,
+start at the first one, and ~peak: 0~ in ~config/general_config.yml~ keeps it so.
+Without that line the dimer starts at the highest maximum, which is another one for
+~02_hcch~, ~03_h2co~, ~04_ch3o~, ~12_ethane_h2_abstraction~, ~17_claisen~ and
+~19_hnccs~. In four of them the archived dimer starts at a small bump far below the
+highest image and misses the saddle point of the path. Energies in eV, relative to
+the reactant:
+
+| System                     | Start of the dimer | Highest image | End of the dimer | CI-NEB barrier |
+|----------------------------+--------------------+---------------+------------------+----------------|
+| ~02_hcch~                  |              0.107 |         0.211 |            0.103 |          0.209 |
+| ~03_h2co~                  |              0.086 |         3.137 |            0.222 |          3.133 |
+| ~12_ethane_h2_abstraction~ |              0.082 |         2.178 |            0.002 |          2.121 |
+| ~17_claisen~               |              0.098 |         1.802 |        0.544[fn:1] |          0.625 |
+
+[fn:1] Not converged after 3462 force calls.
+
 ** References
 #+begin_quote
 [1] V. Ásgeirsson et al., “Nudged Elastic Band Method for Molecular Reactions Using Energy-Weighted Springs Combined with Eigenvector Following,” J. Chem. Theory Comput., vol. 17, no. 8, pp. 4929–4945, Aug. 2021, doi: 10.1021/acs.jctc.1c00462.

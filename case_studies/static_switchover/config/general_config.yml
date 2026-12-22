@@ -127,9 +127,12 @@ systems:
     saddle: ../../eonRuns/resources/icFSM/baker/25_hcnh2/ts.xyz
     use_ira: False
 methods:
-  static: 
-    neb:  "resources/config_static_nebci.ini" 
-    mmf:  "resources/config_static_dimer.ini" 
+  static:
+    neb: "resources/config_static_nebci.ini"
+    mmf: "resources/config_static_dimer.ini"
+    # Start of the dimer: peak00, the first maximum along the band, as in the
+    # archived runs. Without this line it is the highest maximum.
+    peak: 0
 paths:
   models: "results/00_models"
   endpoints: "results/01_endpoints"
