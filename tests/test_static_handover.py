@@ -1,6 +1,6 @@
 """
 Tests of the static handover: run_static_handover.py, parse_static_total.py and
-the workflows that call them.
+the workflows that call them, and of the tables of the benchmark.
 
 The runs use the eOn settings of the repository with the Lennard-Jones potential
 in place of the machine learned one, so they need no model and take seconds. The
@@ -203,6 +203,22 @@ def test_summary_reads_the_archived_layout(runs, tmp_path):
     (band / "_potcalls.log").write_text(f"[LJCLUSTER] destroyed after {calls} calls\n")
 
     assert summary(tmp_path, archive) == summary(tmp_path, runs / "static")
+
+
+@needs_eonclient
+@pytest.mark.parametrize("script", ["parse_results.py", "parse_optbench.py"])
+def test_benchmark_table_has_both_methods_in_a_row(runs, tmp_path, script):
+    output = tmp_path / "table.csv"
+    run_script(script, runs / "reference", "-o", output)
+    with output.open() as file:
+        (row,) = csv.DictReader(file)
+    assert row["System"] == "00_lj7"
+    for column, method in (("Time_CINEB", "cineb"), ("Time_MMF", "mmf")):
+        text = (runs / "reference" / "00_lj7" / method / "results.dat").read_text()
+        (line,) = (line for line in text.splitlines() if "time_seconds" in line)
+        assert float(row[column]) == float(line.split()[1])
+    # Both bands end at the same saddle point, each within F / k of it
+    assert 0 <= float(row["RMSD_Saddle"]) < 2 * 0.05 / CURVATURE
 
 
 @pytest.mark.parametrize(
