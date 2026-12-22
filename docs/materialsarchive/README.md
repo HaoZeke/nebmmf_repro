@@ -27,13 +27,13 @@ Users must inflate the archives from the MaterialsCloud record into the
 repository structure. Place the following archives into the root or the
 designated subdirectories before execution:
 
-  Archive                          Destination                        Description
-  -------------------------------- ---------------------------------- ----------------------------------------------------------------
-  `data.tar.xz`                    `data/`                            Stan models, Parquet data, and CSV benchmarks.
-  `case_baker_results.tar.xz`      `case_studies/molecular_systems`   Parameter ablation results for the Baker benchmark set.
-  `optbench_results.tar.xz`        `case_studies/optbench`            Platinum heptamer benchmark for surface systems from OptBench.
-  `case_static_results.tar.xz`     `case_studies/static_switchover`   Baker test set, one-shot NEB followed by Dimer.
-  `eonRuns_results.tar.xz`         `eonRuns/`                         Full NEB/RONEB trajectory logs and plots for the Baker.
+  Archive                             Destination                        Description
+  ----------------------------------- ---------------------------------- ----------------------------------------------------------------
+  `data.tar.xz`                       `data/`                            Stan models, Parquet data, and CSV benchmarks.
+  `case_baker_results.tar.xz`         `case_studies/molecular_systems`   Parameter ablation results for the Baker benchmark set.
+  `optbench_results.tar.xz`           `case_studies/optbench`            Platinum heptamer benchmark for surface systems from OptBench.
+  `case_static_switch_results.tar.xz` `case_studies/static_switchover`   Baker test set, one-shot NEB followed by Dimer.
+  `eonRuns_results.tar.xz`            `eonRuns/`                         Full NEB/RONEB trajectory logs and plots for the Baker.
 
 Inflate the results archive using `tar`, e.g.
 
