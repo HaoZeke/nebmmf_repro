@@ -16,12 +16,18 @@ parse = "cd eonRuns && snakemake --configfile config/general_config.yml -c1 pars
 archive = "cd eonRuns && snakemake --configfile config/general_config.yml -c1 archive"
 
 [environments]
-eon = {features = ["eon", "asenwchem", "metatomic", "optdev", "nwchem", "cpu"]}
+eon = {features = ["eon", "asenwchem", "metatomic", "optdev", "nwchem", "cpu", "test"]}
 # mlfsm = {features = ["mlfsm", "metatomic", "cpu"]}
 eongpu = {features = ["eon", "asenwchem", "metatomic", "optdev", "nwchem"]}
 rviz = {features = ["rviz", "cpu"]}
 brms = {features = ["brms", "cpu"]}
 formal = {features = ["formal"], no-default-feature = true}
+
+[feature.test.dependencies]
+pytest = ">=8"
+
+[feature.test.tasks]
+test = "pytest tests"
 
 [feature.nwchem.dependencies]
 openmpi = "*"
@@ -51,8 +57,9 @@ r-pmcmrplus = ">=1.9.12,<2"
 tblite-python = ">=0.5.0,<0.6"
 
 [feature.metatomic]
-# vesin torch has a wheel issue with macos x86_64
-platforms = ["linux-64", "osx-arm64"]
+# Only platforms of the workspace: a platform named here is solved for every
+# environment, and coq, for one, has no build for osx-arm64
+platforms = ["linux-64"]
 
 [feature.metatomic.pypi-dependencies]
 torch = ">=2.9, <2.10"
@@ -169,8 +176,15 @@ ira = ">=2.2.0,<3"
 snakemake = ">=9.14.1,<10"
 
 [pypi-dependencies]
-rgpycrumbs = ">=1.6.1,<2"
-chemparseplot = ">=1.6.1,<2"
+# From 1.12 on, structures with a periodic cell are not rotated onto each other
+# any more. eOn cells are always periodic, so the landscapes would not show the
+# RMSD between the molecules.
+rgpycrumbs = { version = ">=1.10.4,<1.12", extras = ["eon"] }
+eon-schema = ">=0.2.3"
+chemparseplot = { version = ">=1.12,<2", extras = ["neb", "plot", "xyzrender"] }
+# Surface fits of the 2D landscapes
+jax = ">=0.4"
+polars = ">=1"
 ase = ">=3.26.0, <4"
 requests = ">=2.28.1, <3"
 metatrain = ">=2026.2, <2027"
