@@ -165,9 +165,6 @@ depends-on = [
 [feature.cpu.pypi-options]
 extra-index-urls = ["https://download.pytorch.org/whl/cpu"]
 
-[feature.pyviz.dependencies]
-tblite-python = "*"
-
 [feature.formal.dependencies]
 coq = ">=8.12"
 python = ">=3.11"
