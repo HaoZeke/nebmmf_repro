@@ -1,5 +1,6 @@
 ### Added
 nwchem_setup_paperesque
+/subrepos/nwchem/
 *.yml.lock
 **/ewNEB/**/*.xyz
 *.zip

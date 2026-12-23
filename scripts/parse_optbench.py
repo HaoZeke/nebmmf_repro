@@ -272,7 +272,7 @@ def main(search_path: pathlib.Path, output: pathlib.Path):
     )
     cineb = df.filter(pl.col("method") == "cineb").drop("method")
     mmf = df.filter(pl.col("method") == "mmf").drop("method")
-    joined = cineb.join(mmf, on="system", suffix="_mmf", how="outer")
+    joined = cineb.join(mmf, on="system", suffix="_mmf", how="full", coalesce=True)
 
     final_rows = []
     with Progress(console=console) as progress:

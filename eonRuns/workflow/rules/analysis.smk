@@ -11,7 +11,8 @@ BAKER_SYSTEMS = list(config.get("systems", {}).keys()) if isinstance(
     config.get("systems"), dict
 ) else config.get("systems", [])
 METHODS = config.get("methods", [])
-PAPER_IMGS = "/home/goswami/Git/Github/TeX/roneb_tex/v2/FrontiersChemistry/imgs"
+# Absolute, because the plots are made from temporary directories
+PAPER_IMGS = str(Path(config["paths"]["paper_imgs"]).absolute())
 
 
 # ---------------------------------------------------------------------------
@@ -101,20 +102,77 @@ rule supplementary_figures:
     output:
         touch("results/.baker_2d_done"),
     shell:
-        "python ../scripts/gen_baker_2d.py"
+        "python ../scripts/gen_baker_2d.py {PAPER_IMGS}"
 
 
 # ---------------------------------------------------------------------------
-# 7. Static handover comparison (Claisen System 17)
+# 7. Static handover comparison (Table S2)
+#
+# The band stops at a loose fixed force and a dimer finishes the search alone,
+# after Asgeirsson et al. 2021, doi:10.1021/acs.jctc.1c00462.
 # ---------------------------------------------------------------------------
-rule static_handover:
+STATIC_DIR = "results/static_handover"
+STATIC = config["static_handover"]
+STATIC_SYSTEMS = STATIC.get("systems") or BAKER_SYSTEMS
+
+
+rule static_handover_neb:
+    """Relax the band to the threshold of the handover."""
     input:
-        reactant=f"{config['paths']['endpoints']}/17_claisen/reactant.con",
-        product=f"{config['paths']['endpoints']}/17_claisen/product.con",
+        config=STATIC["neb_config"],
+        model=rules.download_and_export_model.output[0],
+        reactant=f"{config['paths']['endpoints']}/{{system}}/reactant.con",
+        product=f"{config['paths']['endpoints']}/{{system}}/product.con",
     output:
-        touch("results/static_handover/.done"),
+        results_dat=f"{STATIC_DIR}/{{system}}/neb/results.dat",
+        neb_con=f"{STATIC_DIR}/{{system}}/neb/neb.con",
+        neb_dat=f"{STATIC_DIR}/{{system}}/neb/neb.dat",
+    params:
+        device=config["eon"]["device"],
+        opath=f"{STATIC_DIR}/{{system}}/neb",
     shell:
-        "python ../scripts/run_static_handover.py"
+        """
+        python ../scripts/run_static_handover.py neb \
+            --reactant {input.reactant} --product {input.product} \
+            --config {input.config} --model {input.model} \
+            --device {params.device} --output-dir {params.opath}
+        """
+
+
+rule static_handover_dimer:
+    """Converge a dimer from the highest maximum of that band."""
+    input:
+        config=STATIC["dimer_config"],
+        model=rules.download_and_export_model.output[0],
+        band=f"{STATIC_DIR}/{{system}}/neb/results.dat",
+    output:
+        results_dat=f"{STATIC_DIR}/{{system}}/dimer/results.dat",
+        saddle_con=f"{STATIC_DIR}/{{system}}/dimer/saddle.con",
+    params:
+        device=config["eon"]["device"],
+        nebroot=f"{STATIC_DIR}/{{system}}/neb",
+        opath=f"{STATIC_DIR}/{{system}}/dimer",
+    shell:
+        """
+        python ../scripts/run_static_handover.py dimer \
+            --neb-dir {params.nebroot} \
+            --config {input.config} --model {input.model} \
+            --device {params.device} --output-dir {params.opath}
+        """
+
+
+rule static_handover:
+    """Compare force calls, barriers and saddles with CI-NEB and OCI-NEB."""
+    input:
+        expand(f"{STATIC_DIR}/{{sys}}/dimer/results.dat", sys=STATIC_SYSTEMS),
+        expand(f"{NEB_DIR}/{{sys}}/{{method}}/results.dat",
+               sys=STATIC_SYSTEMS, method=METHODS),
+    output:
+        csv=f"{STATIC_DIR}/summary.csv",
+        done=touch(f"{STATIC_DIR}/.done"),
+    shell:
+        "python ../scripts/parse_static_total.py {STATIC_DIR} "
+        "--reference {NEB_DIR} -o {output.csv}"
 
 
 # ---------------------------------------------------------------------------
@@ -124,6 +182,7 @@ rule case_study_plots:
     input:
         expand(f"{NEB_DIR}/{{sys}}/{{method}}/neb.con",
                sys=["01_hcn", "19_hnccs", "17_claisen", "20_hconh3_cation"], method=METHODS),
+        expand(f"{STATIC_DIR}/{{sys}}/dimer/saddle.con", sys=["01_hcn", "17_claisen"]),
     output:
         touch("results/.case_study_done"),
     run:
@@ -143,12 +202,12 @@ rule case_study_plots:
             # OCI marker omitted from strip (overlaps SP); both shown on landscape
             ("01_hcn", "cineb", "landscape", f"{PAPER_IMGS}/hcn_static_failure_2D.png",
              "01: HCN",
-             [("results/static_handover/01_hcn/dimer/saddle.con", "Static")]),
+             [(f"{STATIC_DIR}/01_hcn/dimer/saddle.con", "Static")]),
             # Claisen static comparison (supplementary, both methods converge)
             ("17_claisen", "cineb", "landscape", f"{PAPER_IMGS}/cases/17_claisen_static_neb_2D.png",
              "17: Claisen",
              [(f"{NEB_DIR}/17_claisen/mmf/sp.con", "OCINEB"),
-              ("results/static_handover/17_claisen/dimer/saddle.con", "Dimer")]),
+              (f"{STATIC_DIR}/17_claisen/dimer/saddle.con", "Dimer")]),
             # HCONH3+ cation ablation (supplementary)
             ("20_hconh3_cation", "cineb", "landscape", f"{PAPER_IMGS}/cases/hconh3cat_cineb_2D.png",
              "20: HCONH3+ (CI-NEB)", []),

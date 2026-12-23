@@ -27,6 +27,23 @@ pixi s
 #+end_src
 *** Development
 ~git-subrepo~ handles vendored dependencies.
+
+The tests of the scripts and of the workflow graphs run with:
+#+begin_src bash
+pixi run -e eon test
+#+end_src
+*** NWChem
+Only the ~SocketNWChem~ potential of ~eOn~ needs NWChem; the runs below use
+PET-MAD. This clones it into ~subrepos/nwchem~ and builds it with the compilers
+and the MPI of the environment, with ~JOBS~ processes:
+#+begin_src bash
+JOBS=8 pixi run -e eon mknwchem
+export NWCHEM_BASIS_LIBRARY=$(git rev-parse --show-toplevel)/subrepos/nwchem/src/basis/libraries/
+#+end_src
+The pinned commit is the first one where NWChem waits for ~eOn~ to open the
+socket ([[https://github.com/nwchemgit/nwchem/pull/1145][nwchem#1145]]). Another
+one is built with ~pixi run -e eon mknwchem <commit>~. The releases from 7.3.0 on
+have the change too, for example as ~nwchem~ on conda-forge.
 ** Usage
 #+begin_src bash
 pixi s
@@ -37,6 +54,11 @@ For faster experimental visualization compared to editing the ~config/general_co
 #+begin_src bash
 cd results/03_neb
 python -m rgpycrumbs.cli eon plt_neb --con-file neb.con --plot-structures "crit_points" --facecolor "floralwhite"
+#+end_src
+*** Without a GPU
+#+begin_src bash
+pixi s -e eon
+snakemake -c4 all --config eon='{device: cpu}'
 #+end_src
 *** CUDA throughput
 For ~snakemake~ workflows consider using ~MPS~ with the ~cuda~ device:
@@ -50,6 +72,46 @@ nvidia-cuda-mps-control -d
 pixi s -e eongpu
 snakemake -c12
 #+end_src
+** Static handover
+The band hands over to the dimer only once, and for good, as in [3]. It relaxes
+until the force on its climbing image is below 0.01 Ha/Bohr (0.514221 eV/Å). The
+dimer then starts at its highest maximum, along the tangent, and finishes the
+search alone. OCI-NEB instead switches at a force relative to the initial one, and
+returns to the band when the mode turns away from the tangent.
+#+begin_src bash
+snakemake -c4 static_handover
+# View results/static_handover/summary.csv
+# One system, without the CI-NEB and OCI-NEB runs to compare with
+snakemake -c1 results/static_handover/01_hcn/dimer/results.dat
+#+end_src
+The settings of both runs are those of ~case_studies/static_switchover~. A list
+~systems~ in the ~static_handover~ block of ~config/general_config.yml~ limits the
+comparison to these systems. The columns of the summary, in eV and Å:
+
+| Column                                  | Meaning                                                     |
+|-----------------------------------------+-------------------------------------------------------------|
+| ~NEB_Calls~, ~MMF_Calls~, ~Total_Calls~ | Force calls of the band, of the dimer, and their sum        |
+| ~NEB_Status~, ~MMF_Status~              | How ~eOn~ ended the band and the dimer; ~GOOD~ is converged |
+| ~Peak_Energy~, ~Barrier~                | Start and end of the dimer, relative to the reactant        |
+| ~Dimer_Travel_RMSD~                     | Distance between start and end of the dimer                 |
+| ~Calls_CINEB~, ~Calls_OCINEB~           | Force calls of the runs to compare with                     |
+| ~Barrier_CINEB~, ~Barrier_OCINEB~       | Their highest image, relative to the reactant               |
+| ~RMSD_CINEB~, ~RMSD_OCINEB~             | Distance between that image and the end of the dimer        |
+
+A dimer that is ~GOOD~ has found a saddle point, but not necessarily the one of the
+path. A different barrier together with a large distance shows that. Small differences
+mean nothing: PET-MAD is not exactly invariant under rotations, and over random
+orientations the energy of one geometry has a standard deviation of up to 0.04 eV.
+** Figures of the paper
+The rules ~case_study_plots~, ~supplementary_figures~ and ~sync_paper_figures~ write
+the figures under the names used in the paper to ~imgs/paper~, or to the directory
+in ~paths.paper_imgs~ of ~config/general_config.yml~.
+
+The 2D landscapes place a structure by its distance to both ends of the band after
+a match with IRA, which fails for linear ends such as HCN. The distance then
+includes the rotation of the molecule. In ~hcn_static_failure_2D.png~ the end of
+the dimer lies 0.08 Å from the saddle point of CI-NEB, although the two structures
+agree within 0.003 Å. The distances in ~summary.csv~ are minimized over rotations.
 ** Quick analysis
 To see the relative gain in terms of force calculations.
 #+begin_src bash

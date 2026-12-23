@@ -15,6 +15,7 @@ import os
 _pet_type = config.get("pet_mad", {}).get("type", "pet-mad")
 _pet_version = config["pet_mad"]["version"]
 _pet_name = f"{_pet_type}-{_pet_version}"
+_DEVICE = config["eon"]["device"]
 
 # NEB method settings: read from config YAML (not hardcoded)
 # Optuna-optimized params are in config["method_overrides"]["mmf"]
@@ -45,7 +46,7 @@ rule do_minimization:
             "Potential": {"potential": "metatomic"},
             "Metatomic": {
                 "model_path": str(Path(input.model).absolute()),
-                "device": "cuda",
+                "device": _DEVICE,
             },
             "Optimizer": {
                 "max_iterations": 2000,
@@ -102,7 +103,7 @@ rule do_neb:
             "Potential": {"potential": "metatomic"},
             "Metatomic": {
                 "model_path": str(Path(input.model).absolute()),
-                "device": "cuda",
+                "device": _DEVICE,
             },
             "Nudged Elastic Band": neb_params,
             "Dimer": {

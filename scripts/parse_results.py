@@ -419,7 +419,7 @@ def main(search_path: pathlib.Path, output: pathlib.Path):
     mmf = df.filter(pl.col("method") == "mmf").drop("method")
 
     # Join on System
-    joined = cineb.join(mmf, on="system", suffix="_mmf", how="outer")
+    joined = cineb.join(mmf, on="system", suffix="_mmf", how="full", coalesce=True)
 
     # 5. Calculate Physics & Geometry Deltas
     # We iterate over the joined rows to do the heavy geometric lifting (RMSD)

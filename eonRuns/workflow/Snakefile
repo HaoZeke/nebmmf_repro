@@ -41,6 +41,13 @@ rule all:
 # -----------------------------------------------------------------------------
 
 
+module ira_align:
+    snakefile:
+        "rules/ira_align.smk"
+    config:
+        config
+
+
 module ase_idpp:
     snakefile:
         "rules/ase_idpp.smk"
@@ -67,6 +74,9 @@ module plotting:
         "rules/plotting.smk"
     config:
         config
+
+
+use rule * from ira_align as __ira_align_*
 
 
 use rule * from ase_idpp as __ase_idpp_*

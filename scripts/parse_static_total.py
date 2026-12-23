@@ -2,12 +2,14 @@
 # /// script
 # requires-python = ">=3.11"
 # dependencies = [
-#   "rich",
-#   "click",
-#   "polars",
 #   "ase",
+#   "chemparseplot>=1.6.1,<2",
+#   "click",
+#   "eon-schema>=0.2.3",
 #   "numpy",
-#   "rgpycrumbs @ git+https://github.com/HaoZeke/rgpycrumbs@eonMLFlow",
+#   "polars",
+#   "rgpycrumbs>=1.10.4,<2",
+#   "rich",
 # ]
 # ///
 
@@ -19,11 +21,16 @@ Analyzes the full workflow (NEB Pre-stage + MMF/Dimer Final Stage) by:
 2. Grouping runs by System and Method.
 3. Calculating cumulative metrics (Total Time, Total Force Calls).
 4. Analyzing the final saddle point geometry and the distance traveled during the Dimer stage.
+5. Comparing calls, barrier and saddle with the CI-NEB and OCI-NEB runs of the
+   same systems, when --reference names their directory.
+
+Energies are in eV and distances in Angstrom.
 """
 
 import logging
 import pathlib
 import re
+import sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -34,6 +41,8 @@ import numpy as np
 import polars as pl
 from ase import Atoms
 from ase.io import read as ase_read
+from chemparseplot.parse.eon.saddle_search import EONSaddleStatus
+from eon_schema.jobs import results_dat_to_dict
 from rich.console import Console
 from rich.logging import RichHandler
 from rich.progress import Progress
@@ -57,8 +66,11 @@ logging.basicConfig(
 
 # Regex patterns
 CALLS_REGEX = re.compile(r"destroyed after (\d+) calls")
-ENERGY_REGEX = re.compile(r"energy\s+([\d.-]+)")
+# In results.dat the timings have the key first, all other lines the value
 TIME_REGEX = re.compile(r"time_seconds\s+([\d.]+)")
+
+# Runs of the benchmark to compare with, and the suffix of their columns
+REFERENCE_METHODS = {"cineb": "CINEB", "mmf": "OCINEB"}
 
 
 class RunStatus(IntEnum):
@@ -85,8 +97,13 @@ class SingleStageMetrics:
 
     time_seconds: float = 0.0
     calls: int = 0
+    # Energy of the saddle for a dimer, of the reactant for a band
     energy: float | None = None
-    status: RunStatus = RunStatus.UNKNOWN
+    # Energy where a dimer starts
+    start_energy: float | None = None
+    # Highest image between the ends of a band, above its reactant
+    barrier: float | None = None
+    status: str = RunStatus.UNKNOWN.name
     path: pathlib.Path | None = None
 
 
@@ -116,6 +133,12 @@ class CombinedMetrics:
     @property
     def total_calls(self) -> int:
         return self.neb.calls + self.mmf.calls
+
+    def above_reactant(self, energy: float | None) -> float | None:
+        """Energy relative to the reactant of the band."""
+        if energy is None or self.neb.energy is None:
+            return None
+        return energy - self.neb.energy
 
 
 REACTION_MAP = {
@@ -164,68 +187,91 @@ def calculate_rmsd(atoms_a: Atoms, atoms_b: Atoms) -> float:
 def parse_stage_metrics(results_path: pathlib.Path) -> SingleStageMetrics:
     """Extracts basic metrics from a results.dat file."""
     metrics = SingleStageMetrics(path=results_path.parent)
+    txt = results_path.read_text(errors="ignore")
+    values = results_dat_to_dict(txt)
 
-    if results_path.exists():
-        txt = results_path.read_text(errors="ignore")
+    # Time
+    t_match = TIME_REGEX.search(txt)
+    if t_match:
+        metrics.time_seconds = float(t_match.group(1))
 
-        # Time
-        t_match = TIME_REGEX.search(txt)
-        if t_match:
-            metrics.time_seconds = float(t_match.group(1))
+    # Energy and status. Dimers and bands number their status differently.
+    code = values.get("termination_reason")
+    if values.get("job_type") == "saddle_search":
+        metrics.energy = values.get("potential_energy_saddle")
+        metrics.start_energy = values.get("potential_energy_reactant")
+        status = EONSaddleStatus.from_value(code)
+        known = status is not EONSaddleStatus.UNKNOWN
+        metrics.status = status.name if known else f"CODE_{code}"
+    else:
+        metrics.energy = values.get("energy_reference")
+        # The image that eOn writes to sp.con. The ends do not count: the product
+        # can lie above the saddle point of a fragmentation.
+        images = range(1, values.get("number_of_images", 0) + 1)
+        metrics.barrier = max(
+            (values[f"image{i}_energy"] for i in images), default=None
+        )
+        metrics.status = RunStatus.from_code(code).name
 
-        # Energy
-        e_match = ENERGY_REGEX.search(txt)
-        if e_match:
-            metrics.energy = float(e_match.group(1))
-
-        # Status
-        first_line = txt.splitlines()[0] if txt else ""
-        if "termination_reason" in first_line:
-            parts = first_line.split()
-            if parts:
-                metrics.status = RunStatus.from_code(parts[0])
-
-    # Calls from logs
+    # Calls, which older versions of eOn write to the log of a band only
+    if "total_force_calls" in values:
+        metrics.calls = values["total_force_calls"]
+        return metrics
     for log in results_path.parent.glob("*.log"):
-        try:
-            l_txt = log.read_text(errors="ignore")
-            c_match = CALLS_REGEX.search(l_txt)
-            if c_match:
-                metrics.calls = int(c_match.group(1))
-                break
-        except Exception:
-            pass
+        c_match = CALLS_REGEX.search(log.read_text(errors="ignore"))
+        if c_match:
+            metrics.calls = int(c_match.group(1))
+            break
 
     return metrics
 
 
 def process_single_file(path: pathlib.Path):
     """Worker function to parse a file and identify its context."""
-    # Heuristic: .../{stage}/{system}/{method}/results.dat
+    # Case study: .../{stage}/{system}/{method}/results.dat
     # stages usually: 03_neb (or similar containing 'neb') / 04_mmf (or similar containing 'mmf')
+    # Benchmark: .../{system}/neb/results.dat and .../{system}/dimer/results.dat
 
     try:
         parts = path.parts
-        # Look specifically for parent folders named roughly 'neb' or 'mmf'
-        method_idx = -2
-        system_idx = -3
-        stage_idx = -4
-
-        stage_dir = parts[stage_idx]
-        system_name = parts[system_idx]
-        method_name = parts[method_idx]
+        if parts[-2] in ("neb", "dimer"):
+            system_name, stage_dir = parts[-3:-1]
+            method_name = "static"
+        else:
+            stage_dir, system_name, method_name = parts[-4:-1]
 
         stage_type = "unknown"
         if "neb" in stage_dir.lower():
             stage_type = "neb"
-        elif "mmf" in stage_dir.lower():
+        elif "mmf" in stage_dir.lower() or stage_dir == "dimer":
             stage_type = "mmf"
 
         metrics = parse_stage_metrics(path)
         return system_name, method_name, stage_type, metrics
 
-    except IndexError:
+    except (IndexError, ValueError):
         return None
+
+
+def reference_columns(run: CombinedMetrics, reference: pathlib.Path) -> dict:
+    """Calls, barrier and distance of the saddle for the runs to compare with.
+
+    The distance is between the saddle of the dimer and the highest image of
+    the band. When the barriers agree, a large one comes from soft modes.
+    """
+    columns = {}
+    for method, label in REFERENCE_METHODS.items():
+        run_dir = reference / run.system / method
+        calls = barrier = rmsd = None
+        if (run_dir / "results.dat").exists():
+            band = parse_stage_metrics(run_dir / "results.dat")
+            calls, barrier = band.calls, band.barrier
+            if run.saddle_atoms:
+                rmsd = calculate_rmsd(ase_read(run_dir / "sp.con"), run.saddle_atoms)
+        columns[f"Calls_{label}"] = calls
+        columns[f"Barrier_{label}"] = barrier
+        columns[f"RMSD_{label}"] = rmsd
+    return columns
 
 
 @click.command()
@@ -239,12 +285,20 @@ def process_single_file(path: pathlib.Path):
     default="combined_static_results.csv",
     help="Output CSV path.",
 )
-def main(search_path: pathlib.Path, output: pathlib.Path):
+@click.option(
+    "--reference",
+    type=click.Path(exists=True, file_okay=False, path_type=pathlib.Path),
+    help="Directory with the runs {system}/cineb and {system}/mmf to compare with.",
+)
+def main(
+    search_path: pathlib.Path, output: pathlib.Path, reference: pathlib.Path | None
+):
     """
     Analyzes NEB+MMF workflows.
     Calculates Total Calls and Total Time across both stages.
     """
-    console = Console()
+    # A log file has no width of its own; 80 columns would break up the table
+    console = Console(width=None if sys.stdout.isatty() else 200)
 
     # 1. Find all results
     results_files = list(search_path.rglob("results.dat"))
@@ -265,10 +319,10 @@ def main(search_path: pathlib.Path, output: pathlib.Path):
         for f in futures:
             res = f.result()
             if res:
-                sys, meth, stage, metrics = res
+                system, meth, stage, metrics = res
                 if stage in ["neb", "mmf"]:
-                    grouped_data[(sys, meth)][stage] = metrics
-                    systems_seen.add(sys)
+                    grouped_data[(system, meth)][stage] = metrics
+                    systems_seen.add(system)
                     methods_seen.add(meth)
 
     # 3. Aggregate and Analyze Geometry
@@ -279,8 +333,8 @@ def main(search_path: pathlib.Path, output: pathlib.Path):
             "[cyan]Analyzing Combined Workflows...", total=len(grouped_data)
         )
 
-        for (sys, meth), stages in grouped_data.items():
-            combined = CombinedMetrics(system=sys, method=meth)
+        for (system, meth), stages in grouped_data.items():
+            combined = CombinedMetrics(system=system, method=meth)
 
             # Populate Stages
             if stages["neb"]:
@@ -341,20 +395,23 @@ def main(search_path: pathlib.Path, output: pathlib.Path):
                 "Total_Calls": r.total_calls,
                 # MMF Specifics (Final Result)
                 "Final_Energy": r.mmf.energy,
-                "MMF_Status": r.mmf.status.name,
+                "Peak_Energy": r.above_reactant(r.mmf.start_energy),
+                "Barrier": r.above_reactant(r.mmf.energy),
+                "MMF_Status": r.mmf.status,
                 "Dimer_Travel_RMSD": r.dimer_travel_rmsd,
                 "MMF_Time": r.mmf.time_seconds,
                 "MMF_Calls": r.mmf.calls,
                 # NEB Specifics
                 "NEB_Time": r.neb.time_seconds,
                 "NEB_Calls": r.neb.calls,
-                "NEB_Status": r.neb.status.name,
+                "NEB_Status": r.neb.status,
+                **(reference_columns(r, reference) if reference else {}),
             }
         )
 
     df = pl.DataFrame(csv_rows)
     df = df.sort(["N_Atoms", "System"])
-    df.write_csv(output)
+    df.write_csv(output, float_precision=6)
 
     # 5. Terminal Summary
     console.print("\n[bold]Benchmark Summary[/]")
@@ -365,7 +422,10 @@ def main(search_path: pathlib.Path, output: pathlib.Path):
         "Total_Time_s",
         "Total_Calls",
         "MMF_Status",
+        "Barrier",
         "Dimer_Travel_RMSD",
+        *(f"Barrier_{label}" for label in REFERENCE_METHODS.values()),
+        *(f"RMSD_{label}" for label in REFERENCE_METHODS.values()),
     ]
 
     # Filter columns to ensure they exist
@@ -382,6 +442,14 @@ def main(search_path: pathlib.Path, output: pathlib.Path):
     ])
     pl.Config(tbl_rows=-1, tbl_cols=-1, tbl_width_chars=console.width)
     console.print(summary)
+
+    if reference:
+        calls = df.select("Total_Calls", "Calls_CINEB", "Calls_OCINEB").drop_nulls()
+        static, cineb, ocineb = calls.sum().row(0)
+        console.print(
+            f"\nForce calls over {len(calls)} systems: "
+            f"static handover {static}, CI-NEB {cineb}, OCI-NEB {ocineb}"
+        )
 
     console.print(f"\n[bold green]Full detailed metrics saved to: {output}[/]")
 

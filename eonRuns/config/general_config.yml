@@ -804,6 +804,13 @@ optuna:
     - "19_hnccs"
     - "20_hconh3_cation"
 
+# Static handover: one switch from a loosely converged band to a dimer.
+# eOn settings of the two runs. A list `systems` limits the comparison to those
+# systems; without it every system above takes part.
+static_handover:
+  neb_config: "../case_studies/static_switchover/resources/config_static_nebci.ini"
+  dimer_config: "../case_studies/static_switchover/resources/config_static_dimer.ini"
+
 paths:
   models: "results/00_models"
   endpoints: "results/01_endpoints"
@@ -811,6 +818,8 @@ paths:
   neb: "results/03_neb"
   plots: "results/04_plots"
   cache: "results/_cache"
+  # Figures under the names the paper uses; point it at the paper's directory
+  paper_imgs: "imgs/paper"
 eon:
   device: "cuda"
 pet_mad:
