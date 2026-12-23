@@ -4,8 +4,12 @@
 # 1. Aggregation Rule
 rule all_neb_plots:
     input:
-        plot1d_path=f"{config['paths']['plots']}/1D_path.png",
-        plot1d_index=f"{config['paths']['plots']}/1D_index.png",
+        expand(
+            f"{config['paths']['plots']}/{{system}}/{{method}}/{{plot}}.png",
+            system=config["systems"],
+            method=config["methods"],
+            plot=["1D_path", "1D_index"],
+        ),
     output:
         touch(f"{config['paths']['plots']}/.neb_plots.done"),
 
@@ -41,7 +45,7 @@ rule plot_neb_1d_path:
     shell:
         """
         mkdir -p {params._cache} &&
-        python -m rgpycrumbs.cli eon plt_neb \
+        python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file {input.con} \
             --output-file {output.plot} \
             --plot-type "profile" \
@@ -57,7 +61,7 @@ rule plot_neb_1d_path:
             --draw-reactant {params.dr_x} {params.dr_y} {params.dr_rad} \
             --draw-saddle {params.ds_x} {params.ds_y} {params.ds_rad} \
             --title "{params.title}" \
-            --ase-rotation {params._aserot}
+            --rotation {params._aserot}
         """
 
 
@@ -90,7 +94,7 @@ rule plot_neb_1d_index:
     shell:
         """
         mkdir -p {params._cache} &&
-        python -m rgpycrumbs.cli eon plt_neb \
+        python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file {input.con} \
             --output-file {output.plot} \
             --plot-type "profile" \
@@ -106,5 +110,5 @@ rule plot_neb_1d_index:
             --draw-reactant {params.dr_x} {params.dr_y} {params.dr_rad} \
             --draw-saddle {params.ds_x} {params.ds_y} {params.ds_rad} \
             --title "{params.title}" \
-            --ase-rotation {params._aserot}
+            --rotation {params._aserot}
         """

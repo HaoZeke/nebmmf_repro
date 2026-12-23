@@ -4,10 +4,12 @@
 # 1. Aggregation Rule
 rule all_neb_plots:
     input:
-        plot1d_path=f"{config['paths']['plots']}/1D_path.png",
-        plot1d_index=f"{config['paths']['plots']}/1D_index.png",
-        plot1d_rmsd=f"{config['paths']['plots']}/1D_rmsd.png",
-        plot2d_rmsd=f"{config['paths']['plots']}/2D_rmsd.png",
+        expand(
+            f"{config['paths']['plots']}/{{system}}/{{method}}/{{plot}}.png",
+            system=config["systems"],
+            method=config["methods"],
+            plot=["1D_path", "1D_index", "1D_rmsd", "2D_rmsd"],
+        ),
     output:
         touch(f"{config['paths']['plots']}/.neb_plots.done"),
 
@@ -43,7 +45,7 @@ rule plot_neb_1d_path:
     shell:
         """
         mkdir -p {params._cache} &&
-        python -m rgpycrumbs.cli eon plt_neb \
+        python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file {input.con} \
             --output-file {output.plot} \
             --plot-type "profile" \
@@ -59,7 +61,7 @@ rule plot_neb_1d_path:
             --draw-reactant {params.dr_x} {params.dr_y} {params.dr_rad} \
             --draw-saddle {params.ds_x} {params.ds_y} {params.ds_rad} \
             --title "{params.title}" \
-            --ase-rotation {params._aserot}
+            --rotation {params._aserot}
         """
 
 
@@ -92,7 +94,7 @@ rule plot_neb_1d_index:
     shell:
         """
         mkdir -p {params._cache} &&
-        python -m rgpycrumbs.cli eon plt_neb \
+        python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file {input.con} \
             --output-file {output.plot} \
             --plot-type "profile" \
@@ -108,7 +110,7 @@ rule plot_neb_1d_index:
             --draw-reactant {params.dr_x} {params.dr_y} {params.dr_rad} \
             --draw-saddle {params.ds_x} {params.ds_y} {params.ds_rad} \
             --title "{params.title}" \
-            --ase-rotation {params._aserot}
+            --rotation {params._aserot}
         """
 
 
@@ -141,7 +143,7 @@ rule plot_neb_1d_rmsd:
     shell:
         """
         mkdir -p {params._cache} &&
-        python -m rgpycrumbs.cli eon plt_neb \
+        python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file {input.con} \
             --output-file {output.plot} \
             --plot-type "profile" \
@@ -158,17 +160,26 @@ rule plot_neb_1d_rmsd:
             --draw-saddle {params.ds_x} {params.ds_y} {params.ds_rad} \
             --title "{params.title}" \
             --cache-file {params._cache}/1dcache.parquet \
-            --ase-rotation {params._aserot}
+            --force-recompute \
+            --rotation {params._aserot}
         """
 
 
+def other_methods(w):
+    """Methods whose saddle points appear in the landscape of w.method."""
+    return [m for m in ["cineb", "mmf"] if m in config["methods"] and m != w.method]
+
+
 # 5. Recipe for 2D Landscape (Reaction Coordinate: RMSD)
-# Can't fail the output rules
 # To add the reference structures use
 # --additional-con {params._addl} "baker" \
 rule plot_neb_2d_rmsd:
     input:
         con=f"{config['paths']['neb']}/{{system}}/{{method}}/neb.con",
+        # eOn writes sp.con, the saddle point, together with neb.con
+        others=lambda w: [
+            f"{config['paths']['neb']}/{w.system}/{m}/neb.con" for m in other_methods(w)
+        ],
     output:
         plot=f"{config['paths']['plots']}/{{system}}/{{method}}/2D_rmsd.png",
     params:
@@ -194,12 +205,12 @@ rule plot_neb_2d_rmsd:
         _addl=lambda w: config["systems"][w.system]["saddle"],
         _additional_flags=lambda w: " ".join([
             f'--additional-con {config["paths"]["neb"]}/{w.system}/{m}/sp.con "{m.upper()}"'
-            for m in ["cineb", "mmf"] if m != w.method
+            for m in other_methods(w)
         ])
     shell:
         """
         mkdir -p {params._cache} &&
-        python -m rgpycrumbs.cli eon plt_neb \
+        python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file {input.con} \
             --output-file {output.plot} \
             --plot-type "landscape" \
@@ -219,8 +230,9 @@ rule plot_neb_2d_rmsd:
             --draw-saddle {params.ds_x} {params.ds_y} {params.ds_rad} \
             --title "{params.title}" \
             --cache-file {params._cache}/2dcache.parquet \
-            --ase-rotation {params._aserot} \
+            --force-recompute \
+            --rotation {params._aserot} \
             --ira-kmax 14 \
             {params._additional_flags} \
-            --show-legend || touch {output.plot}
+            --show-legend
         """

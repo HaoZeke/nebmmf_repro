@@ -51,7 +51,7 @@ discussed in the manuscript.
 *** MMF
 We use the real MMF surface result.
 #+begin_src bash :results discard :exports none
-python -m rgpycrumbs.cli eon plt_neb \
+python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file "${NEBRES}/19_hnccs/mmf/neb.con" \
             --output-file "${OUTDIR}/hnccs_mmf_2D.png" \
             --plot-type "landscape" \
@@ -69,7 +69,8 @@ python -m rgpycrumbs.cli eon plt_neb \
             --fontsize-base 12 \
             --title "" \
             --cache-file "${CACHERES}/19_hnccs/mmf/2dcache.parquet" \
-            --ase-rotation 0x,0y,0z \
+            --force-recompute \
+            --rotation 0x,0y,0z \
             --ira-kmax 14 \
             --additional-con "${NEBRES}/19_hnccs/cineb/sp.con" "CINEB" \
             --show-legend
@@ -83,7 +84,7 @@ file:../imgs/gen/scripted/hnccs_mmf_2D.png
 ** 1D visualization
 *** CINEB
 #+begin_src bash :results discard :exports none
-python -m rgpycrumbs.cli eon plt_neb \
+python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file "${NEBRES}/19_hnccs/cineb/neb.con" \
             --output-file "${OUTDIR}/hnccs_cineb_1D_path.png" \
             --plot-type "profile" \
@@ -102,7 +103,7 @@ python -m rgpycrumbs.cli eon plt_neb \
             --draw-saddle -25.0 40.0 0.1 \
             --title "CINEB" \
             --cache-file "${CACHERES}/19_hnccs/cineb/1dcache.parquet" \
-            --ase-rotation 0x,0y,0z
+            --rotation 0x,0y,0z
 #+end_src
 
 #+RESULTS:
@@ -111,7 +112,7 @@ file:../imgs/gen/scripted/hnccs_cineb_1D_path.png
 
 *** RONEB
 #+begin_src bash :results discard :exports none
-python -m rgpycrumbs.cli eon plt_neb \
+python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file "${NEBRES}/19_hnccs/mmf/neb.con" \
             --output-file "${OUTDIR}/hnccs_mmf_1D_path.png" \
             --plot-type "profile" \
@@ -127,7 +128,7 @@ python -m rgpycrumbs.cli eon plt_neb \
             --fontsize-base 16 \
             --title "OCI-NEB" \
             --cache-file "${CACHERES}/19_hnccs/mmf/1dcache.parquet" \
-            --ase-rotation 0x,0y,0z
+            --rotation 0x,0y,0z
 #+end_src
 
 #+RESULTS:
@@ -148,7 +149,7 @@ export CACHERES="${RESDIR}/_cache"
 export NEBRES="${RESDIR}/03_neb"
 export OUTDIR="${GITROOT}/imgs/gen/scripted/cases/"
 
-python -m rgpycrumbs.cli eon plt_neb \
+python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file "${NEBRES}/20_hconh3_cation/cineb/neb.con" \
             --output-file "${OUTDIR}/hconh3cat_cineb_2D.png" \
             --plot-type "landscape" \
@@ -166,7 +167,8 @@ python -m rgpycrumbs.cli eon plt_neb \
             --fontsize-base 12 \
             --title "" \
             --cache-file "${CACHERES}/20_hconh3_cation/cineb/2dcache.parquet" \
-            --ase-rotation 0x,0y,0z \
+            --force-recompute \
+            --rotation 0x,0y,0z \
             --ira-kmax 14 \
             --additional-con "${NEBRES}/20_hconh3_cation/mmf/sp.con" "OCINEB" \
             --show-legend
@@ -178,7 +180,7 @@ file:../imgs/gen/scripted/cases/hconh3cat_cineb_2D.png
 ** 1D visualization
 *** CINEB
 #+begin_src bash :results discard :exports none
-python -m rgpycrumbs.cli eon plt_neb \
+python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file "${NEBRES}/20_hconh3_cation/cineb/neb.con" \
             --output-file "${OUTDIR}/hconh3cat_cineb_1D_path.png" \
             --plot-type "profile" \
@@ -197,7 +199,7 @@ python -m rgpycrumbs.cli eon plt_neb \
             --draw-saddle -25.0 40.0 0.1 \
             --title "CINEB" \
             --cache-file "${CACHERES}/20_hconh3_cation/cineb/1dcache.parquet" \
-            --ase-rotation 0x,0y,0z
+            --rotation 0x,0y,0z
 #+end_src
 
 #+RESULTS:
@@ -206,7 +208,7 @@ file:../imgs/gen/scripted/cases/hconh3cat_cineb_1D_path.png
 
 *** OCINEB -- Aggressive
 #+begin_src bash :results discard :exports none
-python -m rgpycrumbs.cli eon plt_neb \
+python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file "${NEBRES}/20_hconh3_cation/mmf/neb.con" \
             --output-file "${OUTDIR}/hconh3cat_mmf_agg_1D_path.png" \
             --plot-type "profile" \
@@ -225,7 +227,7 @@ python -m rgpycrumbs.cli eon plt_neb \
             --draw-saddle -25.0 40.0 0.1 \
             --title "OCINEB -- Loose" \
             --cache-file "${CACHERES}/20_hconh3_cation/mmf/1dcache.parquet" \
-            --ase-rotation 0x,0y,0z
+            --rotation 0x,0y,0z
 #+end_src
 
 #+RESULTS:
@@ -234,7 +236,7 @@ file:../imgs/gen/scripted/cases/hconh3cat_mmf_agg_1D_path.png
 
 *** OCINEB -- Strict
 #+begin_src bash :results discard :exports none
-python -m rgpycrumbs.cli eon plt_neb \
+python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file "${NEBRES}/20_hconh3_cation/strict/neb.con" \
             --output-file "${OUTDIR}/hconh3cat_mmf_strict_1D_path.png" \
             --plot-type "profile" \
@@ -253,7 +255,7 @@ python -m rgpycrumbs.cli eon plt_neb \
             --draw-saddle -25.0 40.0 0.1 \
             --title "OCINEB -- Strict" \
             --cache-file "${CACHERES}/20_hconh3_cation/strict/1dcache.parquet" \
-            --ase-rotation 0x,0y,0z
+            --rotation 0x,0y,0z
 #+end_src
 
 #+RESULTS:
@@ -273,7 +275,7 @@ export CACHERES="${RESDIR}/_cache"
 export NEBRES="${RESDIR}/03_neb"
 export OUTDIR="${GITROOT}/imgs/gen/scripted/cases/"
 
-python -m rgpycrumbs.cli eon plt_neb \
+python -m rgpycrumbs.cli --dev eon plt-neb \
             --con-file "${NEBRES}/17_claisen/static/neb.con" \
             --output-file "${OUTDIR}/17_claisen_static_neb_2D.png" \
             --plot-type "landscape" \
@@ -291,7 +293,8 @@ python -m rgpycrumbs.cli eon plt_neb \
             --fontsize-base 12 \
             --title "" \
             --cache-file "${CACHERES}/17_claisen/static/2dcache.parquet" \
-            --ase-rotation 0x,0y,0z \
+            --force-recompute \
+            --rotation 0x,0y,0z \
             --ira-kmax 14 \
             --additional-con "${RESDIR}/04_mmf/17_claisen/static/saddle.con" "Dimer" \
             --additional-con "${GITROOT}/eonRuns/results/03_neb/17_claisen/mmf/sp.con" "OCINEB" \
