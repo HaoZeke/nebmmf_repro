@@ -455,7 +455,7 @@ df_long %>%
 
 ** PES Call Models
 #+begin_src R :results none
-## cmdstanr::set_cmdstan_path('/home/rgoswami/Git/Github/TheochemUI/nebmmf/.pixi/envs/brms/bin/cmdstan')
+## cmdstanr::set_cmdstan_path(file.path(Sys.getenv("CONDA_PREFIX"), "bin", "cmdstan"))
 ## cmdstanr::cmdstan_make_local(cpp_options = list(CXX17FLAGS = "-O3 -std=c++17"))
 #+end_src
 

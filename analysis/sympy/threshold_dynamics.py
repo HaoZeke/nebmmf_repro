@@ -21,6 +21,8 @@ Backoff (line 212-221):
 This script proves the threshold is bounded and that trigger_force is redundant.
 """
 
+from pathlib import Path
+
 import sympy as sp
 import matplotlib.pyplot as plt
 import numpy as np
@@ -196,7 +198,7 @@ for spine in ax.spines.values():
 ax.grid(True, alpha=0.3, color=TEAL)
 
 plt.tight_layout()
-outdir = "/home/rgoswami/Git/Github/epfl/pixi_envs/repro/nebmmf/analysis/sympy"
+outdir = Path(__file__).resolve().parent
 fig.savefig(f"{outdir}/threshold_bounds.png", dpi=300, bbox_inches="tight")
 fig.savefig(f"{outdir}/threshold_bounds.pdf", bbox_inches="tight")
 print(f"    Saved: threshold_bounds.png, threshold_bounds.pdf")

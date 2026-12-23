@@ -16,6 +16,8 @@ and b is the penalty floor. This script shows that b = 1/(1+s) is the
 natural choice, reducing the 3-parameter penalty to a 1-parameter family.
 """
 
+from pathlib import Path
+
 import sympy as sp
 import matplotlib.pyplot as plt
 import numpy as np
@@ -174,7 +176,7 @@ for spine in ax.spines.values():
 ax.grid(True, alpha=0.3, color=TEAL)
 
 plt.tight_layout()
-outdir = "/home/rgoswami/Git/Github/epfl/pixi_envs/repro/nebmmf/analysis/sympy"
+outdir = Path(__file__).resolve().parent
 fig.savefig(f"{outdir}/penalty_family.png", dpi=300, bbox_inches="tight")
 fig.savefig(f"{outdir}/penalty_family.pdf", bbox_inches="tight")
 print(f"    Saved: penalty_family.png, penalty_family.pdf")
