@@ -46,7 +46,9 @@ logging.basicConfig(
 )
 
 # Regex patterns for EON output files
-CALLS_REGEX = re.compile(r"destroyed after (\d+) calls")
+CALLS_REGEX = re.compile(r"(\d+) total_force_calls")
+# Older versions of EON wrote the number of calls only to the log
+LOG_CALLS_REGEX = re.compile(r"destroyed after (\d+) calls")
 EXTREMUM_REGEX = re.compile(r"([\d.-]+)\s+extremum\d+_energy")
 TIME_REGEX = re.compile(r"time_seconds\s+([\d.]+)")
 
@@ -190,8 +192,11 @@ def parse_run(path: pathlib.Path) -> RunData | None:
     final_metrics = analyze_path(path / "neb.dat", path / "neb.con")
 
     time_val, s_energy, status = None, None, NEBStatus.UNKNOWN
+    calls = None
     if results_file.exists():
         txt = results_file.read_text(errors="ignore")
+        c_match = CALLS_REGEX.search(txt)
+        calls = int(c_match.group(1)) if c_match else None
         t_match = TIME_REGEX.search(txt)
         time_val = float(t_match.group(1)) if t_match else None
         s_energy = get_saddle_energy(txt)
@@ -200,13 +205,12 @@ def parse_run(path: pathlib.Path) -> RunData | None:
         if "termination_reason" in first_line:
             status = NEBStatus.from_code(first_line.split()[0])
 
-    calls = None
-    for log in path.glob("*.log"):
-        l_txt = log.read_text(errors="ignore")
-        c_match = CALLS_REGEX.search(l_txt)
-        if c_match:
-            calls = int(c_match.group(1))
-            break
+    if calls is None:
+        for log in path.glob("*.log"):
+            c_match = LOG_CALLS_REGEX.search(log.read_text(errors="ignore"))
+            if c_match:
+                calls = int(c_match.group(1))
+                break
 
     return RunData(
         system_name,

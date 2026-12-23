@@ -7,7 +7,7 @@
 #   "polars",
 #   "ase",
 #   "numpy",
-#   "rgpycrumbs @ git+https://github.com/HaoZeke/rgpycrumbs@eonMLFlow",
+#   "rgpycrumbs>=1.10.4,<1.12",
 # ]
 # ///
 
@@ -224,26 +224,10 @@ def parse_run(path: pathlib.Path) -> RunData | None:
             calls = int(c_match.group(1))
     if calls is None:
         for log in path.glob("*.log"):
-            try:
-                l_txt = log.read_text(errors="ignore")
-                c_match = CALLS_REGEX.search(l_txt)
-                if c_match:
-                    calls = int(c_match.group(1))
-                    break
-            except:
-                pass
-
-    # 3. Load Geometry (Saddle Point)
-    atoms = None
-    sp_file = path / "sp.con"
-    if sp_file.exists():
-        try:
-            # ASE usually handles .con if configured, otherwise assumed generic format
-            # If standard ASE fails, we might need 'format="eon"' if installed
-            atoms = ase_read(sp_file)
-            assert atoms == final_metrics.saddle
-        except Exception:
-            pass
+            c_match = CALLS_REGEX.search(log.read_text(errors="ignore"))
+            if c_match:
+                calls = int(c_match.group(1))
+                break
 
     return RunData(
         system_name,
