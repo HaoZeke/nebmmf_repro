@@ -17,10 +17,11 @@ suppressPackageStartupMessages({
   library(sysfonts)
   library(ggthemes)
   library(archive)
+  library(patchwork)
 })
 
-# Load bayescomp from local install
-devtools::load_all("~/Git/Github/Rlang/bayescomp")
+# Installed with: pixi run -e brms bayescomp
+library(bayescomp)
 
 # --- Configuration ---
 DATA_PATH <- "data/baker_bench.csv"
@@ -173,7 +174,6 @@ ggsave(file.path(PAPER_IMGS, "brms_pes.png"), p6, width = 12, height = 8, dpi = 
 
 # 7. Cactus + Violin (v1 style, 2-panel)
 cat("  [7/7] cactus_violin.png\n")
-library(patchwork)
 cactus_data <- bench_long %>%
   filter(success == TRUE) %>%
   group_by(method) %>%

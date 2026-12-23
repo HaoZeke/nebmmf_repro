@@ -21,9 +21,15 @@ rm -rf .pixi/envs/eon/include/torch/
 #+end_src
 will fix the build.
 ** Setup
-Everything is part of the repository, but ~eOn~ needs to be installed.
+The environment ~eongpu~ has ~eOn~ and all tools for a machine with a GPU, and ~eon~
+the same for one without.
 #+begin_src bash
-pixi s
+pixi s -e eongpu
+#+end_src
+The two R scripts of the statistics use [[https://github.com/HaoZeke/bayescomp][bayescomp]], which is not on conda-forge.
+Install it once, before the first run of the whole workflow:
+#+begin_src bash
+pixi run -e brms bayescomp
 #+end_src
 *** Development
 ~git-subrepo~ handles vendored dependencies.
