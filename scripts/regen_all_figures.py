@@ -16,21 +16,22 @@
 """
 Regenerate ALL paper figures from current NEB results.
 
-Must be run from the nebmmf root directory with the eongpu pixi env.
+Must be run from the nebmmf root directory with the eon or eongpu pixi env.
 Reads from eonRuns/results/03_neb/{system}/{method}/ and writes to
-the roneb_tex paper image directories.
+eonRuns/imgs/paper, or to the directory given as the only argument.
 
 Usage:
-    pixi run -e eongpu -- python scripts/regen_all_figures.py
+    pixi run -e eongpu -- python scripts/regen_all_figures.py [directory of the paper's images]
 """
 import sys
-import subprocess
 from pathlib import Path
 
 # Paths
 NEBMMF = Path(__file__).resolve().parent.parent
 EON_RESULTS = NEBMMF / "eonRuns" / "results" / "03_neb"
-PAPER_IMGS = Path.home() / "Git/Github/TeX/roneb_tex/v2/FrontiersChemistry/imgs"
+PAPER_IMGS = (
+    Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else NEBMMF / "eonRuns" / "imgs" / "paper"
+)
 SUPPL_IMGS = PAPER_IMGS / "suppl"
 
 BAKER_SYSTEMS = [
@@ -49,19 +50,16 @@ CORAL = "#FF655D"
 def run_plt_neb(args: list[str], desc: str) -> bool:
     """Run plt-neb by importing directly (bypasses uvx subprocess issue)."""
     import importlib
-    old_argv = sys.argv[:]
-    sys.argv = ["plt-neb"] + args
     try:
         mod = importlib.import_module("rgpycrumbs.eon.plt_neb")
         importlib.reload(mod)  # reset state between calls
-        mod.main()
+        # As a program, the command would leave Python after the first plot
+        mod.main(args, standalone_mode=False)
         print(f"  OK: {desc}")
         return True
-    except Exception as e:
+    except (Exception, SystemExit) as e:
         print(f"  FAIL: {desc}: {e}")
         return False
-    finally:
-        sys.argv = old_argv
 
 
 def gen_1d_profile(system: str, method: str, rc_mode: str, output: Path) -> bool:
@@ -85,7 +83,7 @@ def gen_1d_profile(system: str, method: str, rc_mode: str, output: Path) -> bool
         "--draw-product", "30.0", "60.0", "0.1",
         "--draw-reactant", "-1.0", "40.0", "0.1",
         "--draw-saddle", "25.0", "40.0", "0.1",
-        "--ase-rotation", "0x,90y,0z",
+        "--rotation", "0x,90y,0z",
     ], f"{system}/{method} 1D_{rc_mode}")
 
 
@@ -115,6 +113,8 @@ def gen_2d_landscape(system: str, method: str, output: Path,
         "--figsize", "5.37", "5.37",
         "--fontsize-base", "12",
         "--show-legend",
+        # The plots share one cache, which holds the data of the plot before
+        "--force-recompute",
     ]
 
     # Overlay the other method's saddle point if available
@@ -349,6 +349,8 @@ def main():
         for f in failed:
             print(f"    - {f}")
     print("=" * 60)
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

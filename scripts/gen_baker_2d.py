@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate all 48 baker_2d landscape plots in parallel with xyzrender.
 
-Usage, from eonRuns: gen_baker_2d.py [directory of the paper's images]
+Usage, from eonRuns: gen_baker_2d.py [directory of the paper's images [processes]]
 """
 import os
 import re
@@ -13,6 +13,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 
 # Absolute, because the plots are made from temporary directories
 PAPER = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "imgs/paper")
+WORKERS = int(sys.argv[2]) if len(sys.argv) > 2 else 16
 NEB = "results/03_neb"
 PYTHON = sys.executable
 BASE_CWD = os.getcwd()
@@ -181,26 +182,28 @@ if __name__ == "__main__":
     if stale.exists():
         stale.unlink()
 
-    print(f"Generating {len(tasks)} plots on 16 cores...")
+    print(f"Generating {len(tasks)} plots on {WORKERS} cores...")
     ok = fail = 0
-    with ProcessPoolExecutor(max_workers=16) as ex:
+    with ProcessPoolExecutor(max_workers=WORKERS) as ex:
         futures = {ex.submit(run_plot, t): t for t in tasks}
         for f in as_completed(futures):
             result = f.result()
             print(result, flush=True)
-            if "OK" in result:
+            if result.endswith(": OK"):
                 ok += 1
             else:
                 fail += 1
     # 1D profiles
     print(f"\nGenerating {len(tasks)} 1D profiles...")
-    with ProcessPoolExecutor(max_workers=16) as ex:
+    with ProcessPoolExecutor(max_workers=WORKERS) as ex:
         futures_1d = {ex.submit(run_1d_profile, t): t for t in tasks}
         for ft in as_completed(futures_1d):
             result = ft.result()
             print(result, flush=True)
-            if "OK" in result:
+            if result.endswith(": OK"):
                 ok += 1
             else:
                 fail += 1
     print(f"\nTotal: {ok} OK, {fail} FAIL")
+    if fail:
+        sys.exit(1)

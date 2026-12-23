@@ -21,7 +21,8 @@ ls $neb_base | where type == dir | par-each { |sys|
         print $"Plotting ($sys_name) with ($method)..."
         
         cd $work_dir
-        python -m rgpycrumbs.cli eon plt_neb --con-file neb.con --plot-structures "crit_points" --facecolor "floralwhite" --plot-type landscape --figsize 5.37 5.37 --dpi 300 --zoom-ratio 0.25 --fontsize-base 12 --ase-rotation 0x,0y,0z --additional-con $"../($cfg.other)/sp.con" $cfg.label --highlight-last --title "" --show-legend --ira-kmax 14 -o $"../../../04_plots/($sys_name)/($method)/($cfg.out).png"
+        mkdir $"../../../04_plots/($sys_name)/($method)"
+        python -m rgpycrumbs.cli --dev eon plt-neb --con-file neb.con --plot-structures "crit_points" --facecolor "floralwhite" --plot-type landscape --figsize 5.37 5.37 --dpi 300 --zoom-ratio 0.25 --fontsize-base 12 --rotation 0x,0y,0z --additional-con $"../($cfg.other)/sp.con" $cfg.label --highlight-last --title "" --show-legend --ira-kmax 14 --force-recompute -o $"../../../04_plots/($sys_name)/($method)/($cfg.out).png"
         cd -
     }
 }

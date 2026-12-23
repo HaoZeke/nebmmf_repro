@@ -40,10 +40,7 @@ BAKER_SYSTEMS = [
 METHODS = ["cineb", "mmf"]
 
 DEFAULT_RESULTS_DIR = "eonRuns/results/03_neb"
-DEFAULT_OUTPUT_DIR = (
-    "/home/rgoswami/Git/Github/TeX/roneb_tex/v2"
-    "/FrontiersChemistry/imgs/suppl/baker_2d"
-)
+DEFAULT_OUTPUT_DIR = "eonRuns/imgs/paper/suppl/baker_2d"
 
 
 def build_landscape_cmd(
@@ -56,6 +53,7 @@ def build_landscape_cmd(
         sys.executable,
         "-m",
         "rgpycrumbs.cli",
+        "--dev",
         "eon",
         "plt-neb",
         "--con-file",
@@ -82,14 +80,19 @@ def build_landscape_cmd(
         "--dpi",
         "300",
         "--show-legend",
+        # The plots share one cache, which holds the data of the plot before
+        "--force-recompute",
     ]
 
 
 def generate_landscape_plots(
     results_dir: Path,
     output_dir: Path,
-) -> list[Path]:
-    """Generate 2D RMSD landscape plots for all Baker systems and methods."""
+) -> tuple[list[Path], int]:
+    """Generate the 2D RMSD landscapes of all Baker systems and methods.
+
+    Returns the files and the number of plots that failed.
+    """
     generated = []
     failures = []
 
@@ -135,7 +138,7 @@ def generate_landscape_plots(
             short = err.splitlines()[-1] if err else "(no stderr)"
             print(f"  {system}/{method}: {short}")
 
-    return generated
+    return generated, len(failures)
 
 
 def run_speedup_violin(output_dir: Path) -> Path | None:
@@ -222,7 +225,7 @@ def main() -> None:
 
     # -- 2D landscape plots --
     print("Generating 2D RMSD landscape plots...")
-    landscape_files = generate_landscape_plots(results_dir, output_dir)
+    landscape_files, n_failed = generate_landscape_plots(results_dir, output_dir)
 
     # -- Speedup violin --
     violin_file = None
@@ -235,6 +238,8 @@ def main() -> None:
 
     if not landscape_files and violin_file is None:
         print("\nNo files were generated. Check that --results-dir is correct.")
+        sys.exit(1)
+    if n_failed:
         sys.exit(1)
 
 

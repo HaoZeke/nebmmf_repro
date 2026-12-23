@@ -105,8 +105,9 @@ rule supplementary_figures:
         csv="data/baker_bench.csv",
     output:
         touch("results/.baker_2d_done"),
+    threads: 16
     shell:
-        "python ../scripts/gen_baker_2d.py {PAPER_IMGS}"
+        "python ../scripts/gen_baker_2d.py {PAPER_IMGS} {threads}"
 
 
 # ---------------------------------------------------------------------------
