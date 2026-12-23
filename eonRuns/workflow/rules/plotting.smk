@@ -4,10 +4,12 @@
 # 1. Aggregation Rule
 rule all_neb_plots:
     input:
-        plot1d_path=f"{config['paths']['plots']}/1D_path.png",
-        plot1d_index=f"{config['paths']['plots']}/1D_index.png",
-        plot1d_rmsd=f"{config['paths']['plots']}/1D_rmsd.png",
-        plot2d_rmsd=f"{config['paths']['plots']}/2D_rmsd.png",
+        expand(
+            f"{config['paths']['plots']}/{{system}}/{{method}}/{{plot}}.png",
+            system=config["systems"],
+            method=config["methods"],
+            plot=["1D_path", "1D_index", "1D_rmsd", "2D_rmsd"],
+        ),
     output:
         touch(f"{config['paths']['plots']}/.neb_plots.done"),
 

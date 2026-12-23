@@ -310,12 +310,15 @@ rule archive:
         paper_sync="results/.paper_sync_done",
     output:
         ARCHIVE,
+    params:
+        # Parameter studies with optuna, which are not part of `rule all`
+        studies=lambda w: "../results/" if Path("../results").is_dir() else "",
     shell:
         """
         tar -cJf {output} \
             --exclude='.snakemake' --exclude='__pycache__' \
             --exclude='*.egg-info' --exclude='nebmmf_archive.tar.xz' \
             data/ results/ config/ workflow/ imgs/gen/ \
-            ../scripts/ ../results/ \
+            ../scripts/ {params.studies} \
             ../pixi.toml ../pixi.lock
         """

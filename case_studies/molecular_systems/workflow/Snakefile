@@ -85,6 +85,7 @@ use rule * from plotting
 rule minimize_endpoints:
     input:
         expand(
-            f"{config['paths']['endpoints']}/{{endpoint}}_minimized.con",
+            f"{config['paths']['endpoints']}/{{system}}/{{endpoint}}_minimized.con",
+            system=config["systems"],
             endpoint=["reactant", "product"],
         ),
