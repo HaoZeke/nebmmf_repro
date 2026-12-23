@@ -110,6 +110,7 @@ def run_single_system(
     params: dict,
     base_dir: Path,
     model_path: Path,
+    device: str,
     n_images: int = 8,
 ) -> int:
     endpoints_dir = base_dir / "results" / "01_endpoints" / system
@@ -148,7 +149,7 @@ def run_single_system(
         "Potential": {"potential": "metatomic"},
         "Metatomic": {
             "model_path": str(model_path.absolute()),
-            "device": "cuda",
+            "device": device,
         },
         "Nudged Elastic Band": neb_params,
         "Dimer": {
@@ -202,7 +203,9 @@ _CI_BASELINES: dict[str, int] = {}
 _CI_LOCK = threading.Lock()
 
 
-def run_ci_neb(system: str, base_dir: Path, model_path: Path, n_images: int = 8) -> int:
+def run_ci_neb(
+    system: str, base_dir: Path, model_path: Path, device: str, n_images: int = 8
+) -> int:
     endpoints_dir = base_dir / "results" / "01_endpoints" / system
     reactant = endpoints_dir / "reactant.con"
     product = endpoints_dir / "product.con"
@@ -233,7 +236,7 @@ def run_ci_neb(system: str, base_dir: Path, model_path: Path, n_images: int = 8)
         "Potential": {"potential": "metatomic"},
         "Metatomic": {
             "model_path": str(model_path.absolute()),
-            "device": "cuda",
+            "device": device,
         },
         "Nudged Elastic Band": neb_params,
         "Optimizer": {
@@ -268,12 +271,12 @@ def run_ci_neb(system: str, base_dir: Path, model_path: Path, n_images: int = 8)
         return calls if calls is not None else PENALTY_FORCE_CALLS
 
 
-def get_ci_baseline(system: str, base_dir: Path, model_path: Path) -> int:
+def get_ci_baseline(system: str, base_dir: Path, model_path: Path, device: str) -> int:
     with _CI_LOCK:
         if system in _CI_BASELINES:
             return _CI_BASELINES[system]
 
-    calls = run_ci_neb(system, base_dir, model_path)
+    calls = run_ci_neb(system, base_dir, model_path, device)
 
     with _CI_LOCK:
         if system not in _CI_BASELINES:
@@ -286,6 +289,7 @@ def objective(
     trial: optuna.Trial,
     base_dir: Path,
     model_path: Path,
+    device: str,
 ) -> float:
     """2-parameter objective: after_rel and angle only."""
     params = {
@@ -298,8 +302,8 @@ def objective(
     total_calls = 0
     regression_penalty = 0
     for idx, system in enumerate(BAKER_SYSTEMS):
-        calls = run_single_system(system, params, base_dir, model_path)
-        ci_baseline = get_ci_baseline(system, base_dir, model_path)
+        calls = run_single_system(system, params, base_dir, model_path, device)
+        ci_baseline = get_ci_baseline(system, base_dir, model_path, device)
 
         ratio = calls / max(ci_baseline, 1)
         if ratio > 1.0:
@@ -325,6 +329,7 @@ def main():
     )
     parser.add_argument("--n-trials", type=int, default=200)
     parser.add_argument("--n-jobs", type=int, default=1)
+    parser.add_argument("--device", default="cuda", help="Device of the potential")
     args = parser.parse_args()
 
     script_dir = Path(__file__).resolve().parent
@@ -353,7 +358,7 @@ def main():
     )
 
     study.optimize(
-        lambda trial: objective(trial, base_dir, model_path),
+        lambda trial: objective(trial, base_dir, model_path, args.device),
         n_trials=args.n_trials,
         n_jobs=args.n_jobs,
         show_progress_bar=True,
@@ -382,7 +387,7 @@ def main():
                              "axes.titlesize": 22, "xtick.labelsize": 16,
                              "ytick.labelsize": 16})
 
-        fig_imp = plot_param_importances(study)
+        fig_imp = plot_param_importances(study).figure
         fig_imp.set_size_inches(10, 6)
         plt.tight_layout()
         imp_path = out_dir / "optuna_2param_importance.png"
@@ -390,7 +395,7 @@ def main():
         print(f"\nSaved importance plot: {imp_path}")
         plt.close()
 
-        fig_contour = plot_contour(study, params=["ci_mmf_after_rel", "ci_mmf_angle"])
+        fig_contour = plot_contour(study, params=["ci_mmf_after_rel", "ci_mmf_angle"]).figure
         fig_contour.set_size_inches(10, 8)
         plt.tight_layout()
         contour_path = out_dir / "optuna_2param_contour.png"

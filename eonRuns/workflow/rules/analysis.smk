@@ -36,15 +36,19 @@ rule optuna_study:
     output:
         db="../results/optuna_study.db",
         params_yaml="../results/optuna_best_params.yaml",
+    params:
+        device=config["eon"]["device"],
     shell:
-        "python ../scripts/optuna_param_study.py --n-trials 200"
+        "python ../scripts/optuna_param_study.py --n-trials 200 --device {params.device}"
 
 rule optuna_2param:
     """Run separately: pixi run -e eongpu snakemake optuna_2param"""
     output:
         db="../results/optuna_2param.db",
+    params:
+        device=config["eon"]["device"],
     shell:
-        "python ../scripts/optuna_2param.py --n-trials 200"
+        "python ../scripts/optuna_2param.py --n-trials 200 --device {params.device}"
 
 
 # ---------------------------------------------------------------------------

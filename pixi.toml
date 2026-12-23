@@ -194,6 +194,8 @@ ase = ">=3.26.0, <4"
 requests = ">=2.28.1, <3"
 metatrain = ">=2026.2, <2027"
 optuna = ">=4.0, <5"
+# Importance of the parameters in the studies with optuna
+scikit-learn = ">=1.5, <2"
 
 [feature.eon.tasks.setupeon]
 cwd = "subrepos/eOn"

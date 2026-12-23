@@ -128,6 +128,7 @@ def run_single_system(
     base_dir: Path,
     model_path: Path,
     results_dir: str,
+    device: str,
     n_images: int = 8,
 ) -> int:
     """Execute eonclient for a single system with the specified OCI-NEB parameters."""
@@ -169,7 +170,7 @@ def run_single_system(
         "Potential": {"potential": "metatomic"},
         "Metatomic": {
             "model_path": str(model_path.absolute()),
-            "device": "cuda",
+            "device": device,
         },
         "Nudged Elastic Band": neb_params,
         "Dimer": {
@@ -226,7 +227,9 @@ _CI_BASELINES: dict[str, int] = {}
 _CI_LOCK = threading.Lock()
 
 
-def run_ci_neb(system: str, base_dir: Path, model_path: Path, n_images: int = 8) -> int:
+def run_ci_neb(
+    system: str, base_dir: Path, model_path: Path, device: str, n_images: int = 8
+) -> int:
     """Execute pure CI-NEB (no MMF) to establish a performance baseline."""
     endpoints_dir = base_dir / "results" / "01_endpoints" / system
     reactant = endpoints_dir / "reactant.con"
@@ -258,7 +261,7 @@ def run_ci_neb(system: str, base_dir: Path, model_path: Path, n_images: int = 8)
         "Potential": {"potential": "metatomic"},
         "Metatomic": {
             "model_path": str(model_path.absolute()),
-            "device": "cuda",
+            "device": device,
         },
         "Nudged Elastic Band": neb_params,
         "Optimizer": {
@@ -295,14 +298,14 @@ def run_ci_neb(system: str, base_dir: Path, model_path: Path, n_images: int = 8)
 
 
 def get_ci_baseline(
-    system: str, base_dir: Path, model_path: Path, results_dir: str
+    system: str, base_dir: Path, model_path: Path, results_dir: str, device: str
 ) -> int:
     """Retrieve CI-NEB baseline force evaluations for a system (uses thread-safe caching)."""
     with _CI_LOCK:
         if system in _CI_BASELINES:
             return _CI_BASELINES[system]
 
-    calls = run_ci_neb(system, base_dir, model_path)
+    calls = run_ci_neb(system, base_dir, model_path, device)
     
     with _CI_LOCK:
         if system not in _CI_BASELINES:
@@ -316,6 +319,7 @@ def objective(
     base_dir: Path,
     model_path: Path,
     results_dir: str,
+    device: str,
 ) -> float:
     """Evaluate Optuna objective: minimize total force calls against regressions."""
     
@@ -335,8 +339,8 @@ def objective(
     total_calls = 0
     regression_penalty = 0
     for idx, system in enumerate(REPRESENTATIVE_SYSTEMS):
-        calls = run_single_system(system, params, base_dir, model_path, results_dir)
-        ci_baseline = get_ci_baseline(system, base_dir, model_path, results_dir)
+        calls = run_single_system(system, params, base_dir, model_path, results_dir, device)
+        ci_baseline = get_ci_baseline(system, base_dir, model_path, results_dir, device)
 
         ratio = calls / max(ci_baseline, 1)
         if ratio > 1.0:
@@ -384,6 +388,11 @@ def main():
         default=None,
         help="Path to .pt model file",
     )
+    parser.add_argument(
+        "--device",
+        default="cuda",
+        help="Device of the potential (default: cuda)",
+    )
     args = parser.parse_args()
 
     script_dir = Path(__file__).resolve().parent
@@ -415,7 +424,7 @@ def main():
     )
 
     study.optimize(
-        lambda trial: objective(trial, base_dir, model_path, args.results_dir),
+        lambda trial: objective(trial, base_dir, model_path, args.results_dir, args.device),
         n_trials=args.n_trials,
         n_jobs=args.n_jobs,
         show_progress_bar=True,
@@ -446,7 +455,7 @@ def main():
                              "ytick.labelsize": 16})
 
         # 1. Parameter Importance Bar Chart
-        fig_imp = plot_param_importances(study)
+        fig_imp = plot_param_importances(study).figure
         fig_imp.set_size_inches(10, 6)
         plt.tight_layout()
         imp_path = out_dir / "optuna_importance.png"
