@@ -1,0 +1,54 @@
+cff-version: 1.2.0
+message: "If you use this repository or its parts, please cite the publication and the data source."
+type: software
+title: "Validation data and runs for the OCI-NEB method"
+abstract: "Snakemake workflows, scripts and statistical models that compare the climbing image nudged elastic band with minimum mode following (OCI-NEB) with the climbing image nudged elastic band (CI-NEB) and with a dimer that starts from a band."
+authors:
+  - family-names: "Goswami"
+    given-names: "Rohit"
+    orcid: "https://orcid.org/0000-0002-2393-8056"
+    email: "rgoswami@ieee.org"
+version: "0.1.0"
+license: MIT
+url: "https://github.com/HaoZeke/nebmmf_repro"
+repository-code: "https://github.com/HaoZeke/nebmmf_repro"
+keywords:
+  - "nudged elastic band"
+  - "minimum mode following"
+  - "dimer method"
+  - "saddle point"
+  - "transition state"
+  - "eOn"
+  - "Snakemake"
+preferred-citation:
+  type: article
+  title: "Enhanced Climbing Image Nudged Elastic Band method with Hessian Eigenmode Alignment"
+  authors:
+    - family-names: "Goswami"
+      given-names: "Rohit"
+      orcid: "https://orcid.org/0000-0002-2393-8056"
+    - family-names: "Gunde"
+      given-names: "Miha"
+    - family-names: "Jónsson"
+      given-names: "Hannes"
+  year: 2026
+  month: 1
+  journal: "arXiv"
+  doi: "10.48550/arXiv.2601.12630"
+  url: "https://arxiv.org/abs/2601.12630"
+references:
+  - type: data
+    title: "Enhanced Climbing Image Nudged Elastic Band method with Hessian Eigenmode Alignment"
+    authors:
+      - family-names: "Goswami"
+        given-names: "Rohit"
+        orcid: "https://orcid.org/0000-0002-2393-8056"
+      - family-names: "Gunde"
+        given-names: "Miha"
+      - family-names: "Jónsson"
+        given-names: "Hannes"
+    year: 2026
+    publisher:
+      name: "Materials Cloud Archive"
+    doi: "10.24435/materialscloud:ym-my"
+    url: "https://archive.materialscloud.org/doi/10.24435/materialscloud:ym-my"

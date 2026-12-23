@@ -1,0 +1,30 @@
+# Checks the commit messages since the last tag: cog check --from-latest-tag.
+# The version is in pixi.toml and CITATION.cff, and CHANGELOG.md is written by hand.
+from_latest_tag = true
+ignore_merge_commits = true
+ignore_fixup_commits = true
+disable_changelog = true
+branch_whitelist = ["main"]
+tag_prefix = "v"
+
+[commit_types]
+feat = { changelog_title = "Added", bump_minor = true }
+fix = { changelog_title = "Fixed", bump_patch = true }
+security = { changelog_title = "Security", bump_patch = true }
+perf = { changelog_title = "Changed", bump_patch = true }
+refactor = { changelog_title = "Changed" }
+docs = { changelog_title = "Changed" }
+test = { changelog_title = "Changed" }
+build = { changelog_title = "Changed" }
+ci = { changelog_title = "Changed" }
+style = { changelog_title = "Changed", omit_from_changelog = true }
+chore = { changelog_title = "Changed", omit_from_changelog = true }
+revert = { changelog_title = "Changed", bump_patch = true }
+
+[changelog]
+path = "CHANGELOG.md"
+template = "remote"
+remote = "github.com"
+repository = "nebmmf_repro"
+owner = "HaoZeke"
+authors = [{ signature = "Rohit Goswami", username = "HaoZeke" }]

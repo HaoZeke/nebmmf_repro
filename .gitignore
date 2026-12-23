@@ -15,6 +15,12 @@ nwchem_setup_paperesque
 _eonpot_engrad/
 **/compile_commands.json
 **/eonRuns/**/results
+/eonRuns/data/
+/eonRuns/imgs/
+/imgs/gen/
+/results/
+/case_studies/*/results/*
+!/case_studies/*/results/.gitkeep
 # Data files, handled by DVC
 *.traj
 *.h5
