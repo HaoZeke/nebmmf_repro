@@ -67,6 +67,13 @@ python -m rgpycrumbs.cli --dev eon plt-neb --con-file neb.con --plot-structures 
 pixi s -e eon
 snakemake -c4 all --config eon='{device: cpu}'
 #+end_src
+*** What was run for version 0.2.0
+The whole workflow ran to its end once, for all 24 systems with ~device: cpu~ and the
+locked environments, and so did both scripts that draw all figures. This is a check of
+the workflow, not a comparison with the numbers of the publication. Not part of this
+version are runs on a GPU, the complete case studies and the complete parameter
+studies. Of those, one system of ~optbench~, the plots of ~molecular_systems~ and a few
+trials of each parameter study were run.
 *** CUDA throughput
 For ~snakemake~ workflows consider using ~MPS~ with the ~cuda~ device:
 #+begin_src bash
