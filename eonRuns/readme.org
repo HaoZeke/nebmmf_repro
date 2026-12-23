@@ -51,15 +51,16 @@ socket ([[https://github.com/nwchemgit/nwchem/pull/1145][nwchem#1145]]). Another
 one is built with ~pixi run -e eon mknwchem <commit>~. The releases from 7.3.0 on
 have the change too, for example as ~nwchem~ on conda-forge.
 ** Usage
+The commands run in this directory, ~eonRuns~.
 #+begin_src bash
-pixi s
+pixi s -e eongpu
 snakemake -c4 # or c1
-# View results/plots/04_plots/cineb.png
+# View results/04_plots/01_hcn/mmf/2D_rmsd.png
 #+end_src
-For faster experimental visualization compared to editing the ~config/general_config.yaml~, use ~results~ directly:
+For faster experimental visualization compared to editing the ~config/general_config.yml~, use ~results~ directly:
 #+begin_src bash
-cd results/03_neb
-python -m rgpycrumbs.cli eon plt_neb --con-file neb.con --plot-structures "crit_points" --facecolor "floralwhite"
+cd results/03_neb/01_hcn/mmf
+python -m rgpycrumbs.cli --dev eon plt-neb --con-file neb.con --plot-structures "crit_points" --facecolor "floralwhite"
 #+end_src
 *** Without a GPU
 #+begin_src bash
@@ -115,16 +116,15 @@ in ~paths.paper_imgs~ of ~config/general_config.yml~.
 
 The 2D landscapes place a structure by its distance to both ends of the band after
 a match with IRA, which fails for linear ends such as HCN. The distance then
-includes the rotation of the molecule. In ~hcn_static_failure_2D.png~ the end of
-the dimer lies 0.08 Å from the saddle point of CI-NEB, although the two structures
-agree within 0.003 Å. The distances in ~summary.csv~ are minimized over rotations.
+includes the rotation of the molecule. The distances in ~summary.csv~ are minimized
+over rotations.
 ** Quick analysis
 To see the relative gain in terms of force calculations.
 #+begin_src bash
-rg -u "destroyed after (\d+) calls" -H | awk -F'[:/]' '
+rg -u "total_force_calls" results/03_neb | awk -F'[:/]' '
 {
-    # Extract the call count from the end of the line
-    match($0, /([0-9]+) calls/, arr);
+    # Extract the call count, which stands before its name
+    match($0, /([0-9]+) total_force_calls/, arr);
     val = arr[1];
     
     # Identify system and method by searching the path segments
@@ -156,13 +156,13 @@ END {
     printf "%-25s | %-10.1f | %-10.1f | %-10.1f\n", "AVERAGE", avg_c, avg_m, avg_c - avg_m;
 }' | sort
 #+end_src
-To see the number of failures
+To see the runs that reached the limit of iterations
 #+begin_src bash
-rg -u "termination_reason" | grep "2 termination" | sort 
+rg -u "2 termination_reason" results/03_neb | sort
 #+end_src
 For the improvement in time, use:
 #+begin_src bash
-rg -u "time_seconds" -H | awk -F'[:/]' '
+rg -u "time_seconds" results/03_neb | awk -F'[:/]' '
 {
     split($NF, time_parts, " ");
     val = time_parts[2];
@@ -198,7 +198,7 @@ END {
 #+end_src
 All together we can track the total improvement via:
 #+begin_src bash
-rg -u -e "destroyed after ([0-9]+) calls" -e "time_seconds ([0-9.]+)" -H | awk -F'[:/]' '
+rg -u -e "total_force_calls" -e "time_seconds" results/03_neb | awk -F'[:/]' '
 {
     # Identify system and method from path segments
     sys = "Unknown"; method = "Unknown";
@@ -210,8 +210,8 @@ rg -u -e "destroyed after ([0-9]+) calls" -e "time_seconds ([0-9.]+)" -H | awk -
     systems[sys];
 
     # Distinguish between the "calls" line and the "time" line
-    if ($0 ~ /calls/) {
-        match($0, /([0-9]+) calls/, arr);
+    if ($0 ~ /total_force_calls/) {
+        match($0, /([0-9]+) total_force_calls/, arr);
         val = arr[1];
         if (method == "cineb") { c_calls[sys] = val; cc_sum += val; cc_cnt++; }
         if (method == "mmf")   { m_calls[sys] = val; mc_sum += val; mc_cnt++; }
@@ -257,6 +257,8 @@ find . -name "initial.xyz" -execdir python -m rgpycrumbs.cli eon con-splitter \
     # --use-ira \
     # --ira-kmax 1.8 \;
 #+end_src
+This writes ~ipath.dat~ with absolute paths. In the repository they are relative to
+~eonRuns~.
 ** Regenerating plots
 A ~nu~ based parallel helper regenerates 2D plots much faster than going through
 Snakemake repeatedly.

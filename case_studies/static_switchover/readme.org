@@ -20,18 +20,7 @@ python ../../scripts/parse_static_total.py results -o static.csv
 start at the first one, and ~peak: 0~ in ~config/general_config.yml~ keeps it so.
 Without that line the dimer starts at the highest maximum, which is another one for
 ~02_hcch~, ~03_h2co~, ~04_ch3o~, ~12_ethane_h2_abstraction~, ~17_claisen~ and
-~19_hnccs~. In four of them the archived dimer starts at a small bump far below the
-highest image and misses the saddle point of the path. Energies in eV, relative to
-the reactant:
-
-| System                     | Start of the dimer | Highest image | End of the dimer | CI-NEB barrier |
-|----------------------------+--------------------+---------------+------------------+----------------|
-| ~02_hcch~                  |              0.107 |         0.211 |            0.103 |          0.209 |
-| ~03_h2co~                  |              0.086 |         3.137 |            0.222 |          3.133 |
-| ~12_ethane_h2_abstraction~ |              0.082 |         2.178 |            0.002 |          2.121 |
-| ~17_claisen~               |              0.098 |         1.802 |        0.544[fn:1] |          0.625 |
-
-[fn:1] Not converged after 3462 force calls.
+~19_hnccs~.
 
 ** References
 #+begin_quote
