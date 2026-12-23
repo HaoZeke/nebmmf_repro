@@ -8,7 +8,8 @@ authors:
     given-names: "Rohit"
     orcid: "https://orcid.org/0000-0002-2393-8056"
     email: "rgoswami@ieee.org"
-version: "0.1.0"
+version: "0.2.0"
+date-released: "2026-12-23"
 license: MIT
 url: "https://github.com/HaoZeke/nebmmf_repro"
 repository-code: "https://github.com/HaoZeke/nebmmf_repro"

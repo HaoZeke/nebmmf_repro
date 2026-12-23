@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Version 0.1.0 was never tagged. It stands for everything before 0.2.0.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-23
 
 The whole workflow of `eonRuns` ran to its end once for this version, for all 24
 systems with `device: cpu`. Runs on a GPU, the complete case studies and the complete
