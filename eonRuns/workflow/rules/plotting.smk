@@ -158,17 +158,26 @@ rule plot_neb_1d_rmsd:
             --draw-saddle {params.ds_x} {params.ds_y} {params.ds_rad} \
             --title "{params.title}" \
             --cache-file {params._cache}/1dcache.parquet \
+            --force-recompute \
             --rotation {params._aserot}
         """
 
 
+def other_methods(w):
+    """Methods whose saddle points appear in the landscape of w.method."""
+    return [m for m in ["cineb", "mmf"] if m in config["methods"] and m != w.method]
+
+
 # 5. Recipe for 2D Landscape (Reaction Coordinate: RMSD)
-# Can't fail the output rules
 # To add the reference structures use
 # --additional-con {params._addl} "baker" \
 rule plot_neb_2d_rmsd:
     input:
         con=f"{config['paths']['neb']}/{{system}}/{{method}}/neb.con",
+        # eOn writes sp.con, the saddle point, together with neb.con
+        others=lambda w: [
+            f"{config['paths']['neb']}/{w.system}/{m}/neb.con" for m in other_methods(w)
+        ],
     output:
         plot=f"{config['paths']['plots']}/{{system}}/{{method}}/2D_rmsd.png",
     params:
@@ -194,7 +203,7 @@ rule plot_neb_2d_rmsd:
         _addl=lambda w: config["systems"][w.system]["saddle"],
         _additional_flags=lambda w: " ".join([
             f'--additional-con {config["paths"]["neb"]}/{w.system}/{m}/sp.con "{m.upper()}"'
-            for m in ["cineb", "mmf"] if m != w.method
+            for m in other_methods(w)
         ])
     shell:
         """
@@ -219,9 +228,10 @@ rule plot_neb_2d_rmsd:
             --draw-saddle {params.ds_x} {params.ds_y} {params.ds_rad} \
             --title "{params.title}" \
             --cache-file {params._cache}/2dcache.parquet \
+            --force-recompute \
             --rotation {params._aserot} \
             --surface-type grad_imq \
             --ira-kmax 14 \
             {params._additional_flags} \
-            --show-legend || touch {output.plot}
+            --show-legend
         """
