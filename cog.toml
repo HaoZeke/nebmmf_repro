@@ -7,6 +7,10 @@ disable_changelog = true
 branch_whitelist = ["main"]
 tag_prefix = "v"
 
+pre_bump_hooks = [
+  "uv run -q https://raw.githubusercontent.com/stackhands/.github/3a6e71bfc27ba019d768fbd91511a2feb149cd07/tools/release/prepare.py {{version}}",
+]
+
 [commit_types]
 feat = { changelog_title = "Added", bump_minor = true }
 fix = { changelog_title = "Fixed", bump_patch = true }
