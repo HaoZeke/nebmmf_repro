@@ -1,0 +1,3 @@
+# Large files that stay in the history, one blob on a line. A new one is refused.
+4b46faa53aa8b02e2eefee86eaf3773961480dac subrepos/eOn/client/gtests/data/systems/report/rprt.docx
+1ebebb2553026c5a8c0a5e4fcb20a1701cae607a subrepos/eOn/tools/ext/extTools.tar.gz
